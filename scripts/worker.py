@@ -297,9 +297,19 @@ def run_signup(email: str, proxy_dict: Optional[dict], headless: bool = False) -
 
         context = browser.new_context(
             viewport={"width": 1920, "height": 1080},
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
             locale="en-US",
             timezone_id="America/New_York",
+            has_touch=False,
+            device_scale_factor=1.0,
+            extra_http_headers={
+                "Accept-Language": "en-US,en;q=0.9",
+                "Accept-Encoding": "gzip, deflate, br",
+                "sec-ch-ua": '"Not/A)Brand";v="8", "Chromium";v="126", "Google Chrome";v="126"',
+                "sec-ch-ua-mobile": "?0",
+                "sec-ch-ua-platform": '"Windows"',
+                "Upgrade-Insecure-Requests": "1",
+            },
         )
 
         context.add_init_script("""
@@ -322,11 +332,45 @@ def run_signup(email: str, proxy_dict: Optional[dict], headless: bool = False) -
             );
 
             Object.defineProperty(navigator, 'plugins', {
-                get: () => [1, 2, 3, 4, 5]
+                get: () => {
+                    const arr = [];
+                    arr.item = function(index) { return null; };
+                    arr.namedItem = function(name) { return null; };
+                    arr.refresh = function() {};
+                    return arr;
+                }
             });
 
             Object.defineProperty(navigator, 'languages', {
                 get: () => ['en-US', 'en']
+            });
+
+            Object.defineProperty(navigator, 'platform', {
+                get: () => 'Win32'
+            });
+
+            Object.defineProperty(navigator, 'maxTouchPoints', {
+                get: () => 0
+            });
+
+            Object.defineProperty(navigator, 'vendor', {
+                get: () => 'Google Inc.'
+            });
+
+            Object.defineProperty(navigator, 'hardwareConcurrency', {
+                get: () => 8
+            });
+
+            Object.defineProperty(navigator, 'deviceMemory', {
+                get: () => 8
+            });
+
+            Object.defineProperty(screen, 'colorDepth', {
+                get: () => 24
+            });
+
+            Object.defineProperty(screen, 'pixelDepth', {
+                get: () => 24
             });
         """)
 
@@ -349,7 +393,14 @@ def run_signup(email: str, proxy_dict: Optional[dict], headless: bool = False) -
                 error("[STEP 2] Email input not found")
                 return {"status": "failed", "error": "email_input_not_found"}
 
-            page.locator(email_selector).type(email, delay=random.randint(50, 120))
+            email_input = page.locator(email_selector).first
+            email_input.click()
+            _random_sleep(0.3, 0.5)
+            email_input.fill(email)
+            email_input.dispatch_event("input")
+            email_input.dispatch_event("change")
+            _random_sleep(0.4, 0.7)
+            email_input.blur()
             _random_sleep(0.8, 1.5)
 
             continue_btn = 'button[data-testid="test-primary-button"][type="submit"]'
@@ -369,8 +420,15 @@ def run_signup(email: str, proxy_dict: Optional[dict], headless: bool = False) -
                 error("[STEP 3] Name input not found")
                 return {"status": "failed", "error": "name_input_not_found"}
 
-            page.locator(name_selector).type(name, delay=random.randint(60, 140))
-            _random_sleep(0.7, 1.3)
+            name_input = page.locator(name_selector).first
+            name_input.click()
+            _random_sleep(0.2, 0.4)
+            name_input.fill(name)
+            name_input.dispatch_event("input")
+            name_input.dispatch_event("change")
+            _random_sleep(0.3, 0.6)
+            name_input.blur()
+            _random_sleep(2.0, 3.0)
 
             next_btn = 'button[data-testid="signup-next-button"][type="submit"]'
             page.locator(next_btn).click()
@@ -390,9 +448,14 @@ def run_signup(email: str, proxy_dict: Optional[dict], headless: bool = False) -
                 error("[STEP 4] Failed to get verification code")
                 return {"status": "failed", "error": "verification_code_timeout"}
 
-            page.locator(verification_selector).type(
-                code, delay=random.randint(80, 150)
-            )
+            verification_input = page.locator(verification_selector).first
+            verification_input.click()
+            _random_sleep(0.2, 0.4)
+            verification_input.fill(code)
+            verification_input.dispatch_event("input")
+            verification_input.dispatch_event("change")
+            _random_sleep(0.3, 0.6)
+            verification_input.blur()
             _random_sleep(0.6, 1.2)
 
             verify_btn = (
@@ -420,9 +483,22 @@ def run_signup(email: str, proxy_dict: Optional[dict], headless: bool = False) -
                 error("[STEP 5] Not enough password inputs (need 2)")
                 return {"status": "failed", "error": "password_inputs_not_found"}
 
-            password_selectors.nth(0).type(password, delay=random.randint(50, 110))
+            password_selectors.nth(0).click()
+            _random_sleep(0.2, 0.4)
+            password_selectors.nth(0).fill(password)
+            password_selectors.nth(0).dispatch_event("input")
+            password_selectors.nth(0).dispatch_event("change")
+            _random_sleep(0.3, 0.5)
+            password_selectors.nth(0).blur()
             _random_sleep(0.5, 0.9)
-            password_selectors.nth(1).type(password, delay=random.randint(50, 110))
+
+            password_selectors.nth(1).click()
+            _random_sleep(0.2, 0.3)
+            password_selectors.nth(1).fill(password)
+            password_selectors.nth(1).dispatch_event("input")
+            password_selectors.nth(1).dispatch_event("change")
+            _random_sleep(0.3, 0.5)
+            password_selectors.nth(1).blur()
             _random_sleep(0.8, 1.4)
 
             final_continue = 'button[type="submit"]:has-text("Continue")'
