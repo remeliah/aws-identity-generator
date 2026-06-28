@@ -1,6 +1,6 @@
 # AWS Identity Center Generator
 
-🚀 Automated AWS IAM Identity Center account registration with multi-threading, TUI dashboard, proxy rotation, and Gmail OAuth
+Automated AWS IAM Identity Center account registration with multi-threading, TUI dashboard, proxy rotation, and Gmail OAuth.
 
 **Platform:** Developed and tested on Windows 11. Cross-platform compatible (Windows/Linux/macOS).
 
@@ -8,14 +8,14 @@
 
 ## Features
 
-- **Multi-threaded execution** — Spawn N concurrent browser instances for parallel account creation (`-t N` flag). Thread-safe resource management prevents proxy/email conflicts across workers.
-- **Real-time TUI dashboard** — Live monitoring of all worker statuses, aggregate progress tracking, time estimation, and system resource utilization (CPU/memory). Updates in-place using ANSI escape sequences with no external dependencies.
-- **Headless browser mode** — Run Playwright automation without visible browser windows (`--headless` flag), ideal for server deployments and high-throughput scenarios.
-- **Anti-bot stealth configuration** — Comprehensive fingerprint masking (navigator properties, user agent, window.chrome object) and human-like behavioral patterns (character-by-character typing with random delays) to bypass AWS CloudScape detection.
-- **Proxy rotation with thread-safe claiming** — Each account receives a unique proxy from the pool with no reuse. Used proxies are moved to separate file to prevent conflicts in subsequent runs.
-- **Gmail OAuth multi-account system** — Manage refresh tokens for multiple Gmail accounts with automatic access token refresh. Supports dot-variant emails routing to the same inbox while registering as distinct AWS accounts.
-- **Comprehensive logging** — Every subprocess execution writes full stdout/stderr to timestamped log files in `logs/` directory. Includes command, timing, and parsed results for debugging.
-- **Intelligent flow detection** — Monitors subprocess output to detect and display current automation state (email input, name entry, OTP verification, password creation, success confirmation) in real-time TUI.
+- **Multi-threaded** — Run N browsers at once (`-t N` flag). Thread-safe resource management prevents conflicts
+- **Live TUI dashboard** — Monitor all workers in real-time. Shows progress, ETA, and system resources (CPU/memory)
+- **Headless mode** — Run without visible browser windows (`--headless`). Perfect for servers
+- **Bot detection bypass** — Masks browser fingerprints and types like a human (random delays between keystrokes) to avoid AWS detection
+- **Proxy rotation** — Each account gets a unique proxy. No reuse. Thread-safe claiming
+- **Gmail OAuth** — Manages refresh tokens for multiple accounts. Supports dot-variant emails (same inbox, different AWS accounts)
+- **Full logging** — All subprocess output saved to timestamped logs with commands, timing, and results
+- **Flow monitoring** — Shows current step (email, name, OTP, password, success) in real-time TUI
 
 ## Prerequisites
 
