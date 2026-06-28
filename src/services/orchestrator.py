@@ -1,5 +1,6 @@
 """Orchestrator service - thread pool management and worker coordination."""
 
+import random
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed, TimeoutError
 from typing import List, Optional, Callable
@@ -108,6 +109,7 @@ class Orchestrator:
         self.emails = [
             email for email in all_emails if not self.account_repo.is_done(email)
         ]
+        random.shuffle(self.emails)
 
         if self_mode:
             self.proxies = ["self"] * target
@@ -181,7 +183,6 @@ class Orchestrator:
         target: int,
         n_threads: int = 1,
         headless: bool = False,
-        censor: bool = False,
         verbose: bool = False,
         self_mode: bool = False,
         tui: Optional[any] = None,
@@ -193,7 +194,6 @@ class Orchestrator:
             target: Target number of successful accounts
             n_threads: Number of concurrent worker threads
             headless: Run browsers in headless mode
-            censor: Mask emails/passwords in output
             verbose: Show subprocess logs
             self_mode: Run without proxy (use own IP)
             tui: Optional TUI instance for updates
@@ -243,7 +243,6 @@ class Orchestrator:
                     proxy=proxy,
                     worker_id=worker_id,
                     headless=headless,
-                    censor=censor,
                     verbose=verbose,
                     self_mode=self_mode,
                     tui=tui,

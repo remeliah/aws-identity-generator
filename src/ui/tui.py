@@ -8,8 +8,7 @@ import os
 import sys
 import time
 import threading
-
-from src.common.utils import mask_email
+import psutil
 
 # ANSI escape codes
 ALT_ENTER = "\033[?1049h"
@@ -52,7 +51,6 @@ class TUI:
         total_proxies: int,
         n_threads: int,
         headless: bool,
-        censor: bool,
         verbose: bool,
     ):
         self.target = target
@@ -60,7 +58,6 @@ class TUI:
         self.total_proxies = total_proxies
         self.n_threads = n_threads
         self.headless = headless
-        self.censor = censor
         self.verbose = verbose
 
         self.start_time = time.time()
@@ -138,7 +135,7 @@ class TUI:
                     "elapsed": 0,
                     "start": 0,
                 }
-            display = mask_email(email) if self.censor and email else email
+            display = email
             self.workers[wid]["status"] = status
             self.workers[wid]["email"] = display
             self.workers[wid]["detail"] = detail
@@ -172,39 +169,14 @@ class TUI:
 
     def _get_cpu_mem(self):
         """Get CPU% and memory usage."""
-        # Skip system monitoring on Windows - /proc/ doesn't exist
-        if sys.platform == "win32":
+        try:
+            cpu_pct = psutil.cpu_percent(interval=0.1)
+            mem = psutil.virtual_memory()
+            mem_pct = mem.percent
+            mem_str = f"{mem.used // (1024 * 1024)}MB"
+            return cpu_pct, mem_pct, mem_str
+        except Exception:
             return 0, 0, "?"
-
-        try:
-            with open("/proc/stat") as f:
-                cpu1 = f.readline().split()[1:]
-            cpu1_total = sum(int(x) for x in cpu1)
-            cpu1_idle = int(cpu1[3])
-            time.sleep(0.1)
-            with open("/proc/stat") as f:
-                cpu2 = f.readline().split()[1:]
-            cpu2_total = sum(int(x) for x in cpu2)
-            cpu2_idle = int(cpu2[3])
-            cpu_pct = 100 * (
-                1 - (cpu2_idle - cpu1_idle) / max(cpu2_total - cpu1_total, 1)
-            )
-        except Exception:
-            cpu_pct = 0
-
-        try:
-            with open("/proc/meminfo") as f:
-                lines = f.readlines()
-            mem_total = int(lines[0].split()[1])
-            mem_avail = int(lines[2].split()[1])
-            mem_used = mem_total - mem_avail
-            mem_pct = 100 * mem_used / mem_total
-            mem_str = f"{mem_used // 1024}MB"
-        except Exception:
-            mem_pct = 0
-            mem_str = "?"
-
-        return cpu_pct, mem_pct, mem_str
 
     def _render_loop(self):
         """Background render loop at ~10 FPS."""

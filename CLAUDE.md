@@ -11,14 +11,14 @@ AWS Identity Center Generator: automated account registration for AWS IAM Identi
 ## Architecture
 
 **Refactored layered architecture:**
-- **Entry points:** `run.py` (main) and `worker.py` (subprocess entry)
+- **Entry points:** `entrypoint.py` (main) and `worker.py` (subprocess entry)
 - **Layers:** UI → App (`src/app/main.py`) → Services (`src/services/`) → Modules (`src/modules/`) → Repositories (`src/repositories/`)
 - **Data:** All data files in `data/` directory (accounts.json, proxy.txt, email_list.txt, gmail_tokens.json, client_secret.json)
 - **Configuration:** `src/config/` (paths.py, settings.py)
 - **Models:** TypedDict data structures in `src/models/` (account.py, proxy.py, worker.py)
 
 **Multi-process orchestration pattern** (thread-safety workaround):
-- `run.py` → `src/app/main.py` → `Orchestrator` spawns subprocess instances of `worker.py` (Playwright not thread-safe)
+- `entrypoint.py` → `src/app/main.py` → `Orchestrator` spawns subprocess instances of `worker.py` (Playwright not thread-safe)
 - Main thread: `Orchestrator` manages thread pool, proxy/email claiming (thread-safe locks in repositories), TUI updates, result collection
 - Subprocesses: `worker.py` → `src/modules/aws/signup.py:run_signup()` communicates via stdout
 - Results persisted via `AccountRepository` to `data/accounts.json`
@@ -57,11 +57,11 @@ python scripts/generate_email_list.py <base_gmail_user> -o data/email_list.txt
 # Tokens stored in data/gmail_tokens.json
 
 # Run automation (use python3.13 on this system)
-python3.13 run.py <target_count>                # Single thread, visible browser
-python3.13 run.py 100 --headless -t 5           # 5 threads, headless
-python3.13 run.py 50 -t 3                       # 3 threads, visible browsers
-python3.13 run.py 400 --headless -t 10 -c       # Censored output (mask emails/passwords in TUI)
-python3.13 run.py 10 --self                     # Self mode (no proxy, use own IP)
+python3.13 entrypoint.py <target_count>                # Single thread, visible browser
+python3.13 entrypoint.py 100 --headless -t 5           # 5 threads, headless
+python3.13 entrypoint.py 50 -t 3                       # 3 threads, visible browsers
+python3.13 entrypoint.py 400 --headless -t 10 -c       # Censored output (mask emails/passwords in TUI)
+python3.13 entrypoint.py 10 --self                     # Self mode (no proxy, use own IP)
 
 # Debug single account (subprocess entry point)
 python3.13 scripts/worker.py --email test@gmail.com --proxy user:pass@host:port
@@ -158,7 +158,7 @@ Navigation waits use 45-60 seconds for multiple redirects:
 ### Subprocess Communication Protocol
 
 `worker.py` emits structured progress to stdout:
-- `[INFO] <status>` → parsed by `run.py` to update TUI worker status
+- `[INFO] <status>` → parsed by `entrypoint.py` to update TUI worker status
 - Final line: `__RESULT__ {"status": "success|failed", "email": "...", "password": "...", "name": "...", ...}`
 
 **Logging:** All subprocess output saved to `logs/<timestamp>_<email>_wN.log` with:
@@ -180,7 +180,7 @@ Total timeout: `MAX_TOTAL` (300s) per account.
 
 ### Thread-Safe Resource Claiming
 
-`run.py` global locks protect shared state:
+`entrypoint.py` global locks protect shared state:
 - `proxy_lock`: claim from `proxy_list`, remove on use
 - `email_lock`: claim from `email_list`, remove on use
 - `accounts_lock`: update `accounts.json` after successful result

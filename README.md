@@ -8,21 +8,20 @@
 
 ## Features
 
-- ⚡ **Multi-threaded** — Run N browsers concurrently (`-t N`)
-- 🖥️ **TUI Dashboard** — Real-time worker status, progress bar, ETA, CPU/Mem
-- 👻 **Headless mode** — Browser automation without visible windows (`--headless`)
-- 🛡️ **Stealth bypass** — Manual anti-bot configuration bypasses AWS detection
-- 🔄 **Proxy rotation** — Each account gets a unique proxy, no reuse
-- 📧 **Gmail OAuth** — Multi-account Gmail token management for email verification
-- 🎭 **Censor mode** — Mask emails and passwords in output (`-c`)
-- 📊 **Detailed logging** — All subprocess output saved to timestamped log files
-- 📊 **Scenario detection** — Auto-detects all page states (email, name, OTP, password, etc.)
+- **Multi-threaded execution** — Spawn N concurrent browser instances for parallel account creation (`-t N` flag). Thread-safe resource management prevents proxy/email conflicts across workers.
+- **Real-time TUI dashboard** — Live monitoring of all worker statuses, aggregate progress tracking, time estimation, and system resource utilization (CPU/memory). Updates in-place using ANSI escape sequences with no external dependencies.
+- **Headless browser mode** — Run Playwright automation without visible browser windows (`--headless` flag), ideal for server deployments and high-throughput scenarios.
+- **Anti-bot stealth configuration** — Comprehensive fingerprint masking (navigator properties, user agent, window.chrome object) and human-like behavioral patterns (character-by-character typing with random delays) to bypass AWS CloudScape detection.
+- **Proxy rotation with thread-safe claiming** — Each account receives a unique proxy from the pool with no reuse. Used proxies are moved to separate file to prevent conflicts in subsequent runs.
+- **Gmail OAuth multi-account system** — Manage refresh tokens for multiple Gmail accounts with automatic access token refresh. Supports dot-variant emails routing to the same inbox while registering as distinct AWS accounts.
+- **Comprehensive logging** — Every subprocess execution writes full stdout/stderr to timestamped log files in `logs/` directory. Includes command, timing, and parsed results for debugging.
+- **Intelligent flow detection** — Monitors subprocess output to detect and display current automation state (email input, name entry, OTP verification, password creation, success confirmation) in real-time TUI.
 
 ## Prerequisites
 
 | Requirement | Install |
 |---|---|
-| Python 3.11+ | [python.org](https://python.org) |
+| Python 3.13+ | [python.org](https://python.org) |
 | Playwright | `pip install -r requirements.txt && playwright install chromium` |
 
 ## Setup
@@ -74,7 +73,22 @@ The script needs Gmail API access to read verification emails. Here's how to set
 
 #### 4b. Authorize your Gmail account(s)
 
-Gmail OAuth tokens are managed by `src/modules/gmail/auth.py:GmailAuth` class. Tokens are stored in `data/gmail_tokens.json`. Refer to the OAuth flow documentation or source code for authorization setup.
+Use the setup script for each Gmail account:
+
+```bash
+# Base account
+python scripts/setup_gmail_oauth.py yourgmailuser@gmail.com
+
+# Dot variants (same inbox, different AWS accounts)
+python scripts/setup_gmail_oauth.py your.gmail.user@gmail.com
+python scripts/setup_gmail_oauth.py yo.ur.g.mail.user@gmail.com
+```
+
+The script automatically:
+- Opens browser for Google OAuth consent
+- Starts local server to receive callback
+- Exchanges authorization code for refresh token
+- Saves token to `data/gmail_tokens.json`
 
 ## Usage
 
@@ -82,16 +96,13 @@ Gmail OAuth tokens are managed by `src/modules/gmail/auth.py:GmailAuth` class. T
 
 ```bash
 # Single thread, browser visible
-python3.13 run.py 10
+python3.13 entrypoint.py 10
 
 # 5 threads, headless
-python3.13 run.py 100 --headless -t 5
-
-# 10 threads with censored output
-python3.13 run.py 400 --headless -t 10 -c
+python3.13 entrypoint.py 100 --headless -t 5
 
 # Without proxy (use own IP)
-python3.13 run.py 10 --self
+python3.13 entrypoint.py 10 --self
 ```
 
 ### Flags
@@ -101,7 +112,6 @@ python3.13 run.py 10 --self
 | `N` | Target number of successful accounts | 5 |
 | `--headless` | Run via Xvfb (invisible browser) | off |
 | `-t N` | Number of concurrent threads | 1 |
-| `-c` | Censor emails/passwords in output | off |
 | `--log` | Show full subprocess logs | off |
 | `--self` | Run without proxy (use own IP) | off |
 
@@ -112,7 +122,7 @@ flowchart LR
     A[data/email_list.txt]
     B[data/proxy.txt]
 
-    C["run.py<br/>Main Orchestrator<br/>TUI Dashboard<br/>Thread Pool<br/>Resource Management"]
+    C["entrypoint.py<br/>Main Orchestrator<br/>TUI Dashboard<br/>Thread Pool<br/>Resource Management"]
 
     D["scripts/worker.py<br/>• Launch Browser<br/>• Navigate to Registration<br/>• Fill Email & Name<br/>• Retrieve OTP from Gmail<br/>• Set Password<br/>• Complete Registration"]
 
@@ -134,7 +144,7 @@ flowchart LR
 
 | File | Purpose |
 |---|---|
-| `run.py` | Main entry point — loads app/main.py orchestrator |
+| `entrypoint.py` | Main entry point — loads app/main.py orchestrator |
 | `scripts/worker.py` | Subprocess entry point — spawns browser automation |
 | `scripts/generate_email_list.py` | Generate Gmail dot-variants (optional utility) |
 | `src/app/main.py` | Application entry point with arg parsing and setup |

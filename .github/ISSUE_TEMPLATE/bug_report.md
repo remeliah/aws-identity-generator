@@ -12,7 +12,7 @@ A clear description of the bug.
 
 ## Steps to Reproduce
 
-1. Run command: `python3.13 run.py ...`
+1. Run command: `python3.13 entrypoint.py ...`
 2. Expected behavior: ...
 3. Actual behavior: ...
 

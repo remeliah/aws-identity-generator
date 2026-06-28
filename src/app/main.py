@@ -30,9 +30,6 @@ def main() -> int:
         "-t", "--threads", type=int, default=1, help="Number of concurrent threads"
     )
     parser.add_argument(
-        "-c", "--censor", action="store_true", help="Mask emails/passwords in output"
-    )
-    parser.add_argument(
         "--log", dest="verbose", action="store_true", help="Show subprocess logs"
     )
     parser.add_argument(
@@ -89,7 +86,6 @@ def main() -> int:
         total_proxies=proxy_count,
         n_threads=actual_workers,
         headless=args.headless,
-        censor=args.censor,
         verbose=args.verbose,
     )
 
@@ -113,7 +109,6 @@ def main() -> int:
             target=args.target,
             n_threads=actual_workers,
             headless=args.headless,
-            censor=args.censor,
             verbose=args.verbose,
             self_mode=args.self_mode,
             tui=tui,

@@ -20,7 +20,6 @@ from src.config.settings import (
     RESULT_MARKER,
 )
 from src.common.logger import warn, error, info
-from src.common.utils import mask_email, mask_password
 from src.ui.tui import TUI
 
 
@@ -111,7 +110,6 @@ class AccountService:
         proxy: str,
         worker_id: int = 0,
         headless: bool = False,
-        censor: bool = False,
         verbose: bool = False,
         self_mode: bool = False,
         tui: Optional[TUI] = None,
@@ -126,7 +124,6 @@ class AccountService:
             proxy: Proxy string
             worker_id: Worker ID for logging
             headless: Run browser in headless mode
-            censor: Mask email/password in logs
             verbose: Show subprocess logs
             self_mode: Run without proxy (use own IP)
             tui: Optional TUI instance for updates
@@ -138,7 +135,7 @@ class AccountService:
             Outcome string: "success", "proxy-dead", "stuck", "timeout", etc.
         """
         start_time = time.time()
-        display_email = mask_email(email) if censor else email
+        display_email = email
 
         if tui:
             tui.update_worker(worker_id, "RUNNING", display_email, "signup...")
@@ -285,9 +282,8 @@ class AccountService:
             self.account_repo.save(email, "success", password=password, name=name)
 
             if tui:
-                pwd_display = mask_password(password) if censor else password
                 tui.update_worker(
-                    worker_id, "SUCCESS", display_email, pwd_display, elapsed
+                    worker_id, "SUCCESS", display_email, password, elapsed
                 )
 
             return "success"

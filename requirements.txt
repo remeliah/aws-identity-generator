@@ -1,1 +1,2 @@
 playwright>=1.40
+psutil>=5.9.0
