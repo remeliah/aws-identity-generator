@@ -85,16 +85,68 @@ AWS CloudScape UI has anti-bot detection. Bypassed using manual stealth config i
 **Context settings:**
 ```python
 viewport={"width": 1920, "height": 1080},
-user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
 locale="en-US",
 timezone_id="America/New_York",
+has_touch=False,
+device_scale_factor=1.0,
+extra_http_headers={
+    "Accept-Language": "en-US,en;q=0.9",
+    "Accept-Encoding": "gzip, deflate, br",
+    "sec-ch-ua": '"Not/A)Brand";v="8", "Chromium";v="126", "Google Chrome";v="126"',
+    "sec-ch-ua-mobile": "?0",
+    "sec-ch-ua-platform": '"Windows"',
+    "Upgrade-Insecure-Requests": "1",
+},
 ```
 
-**Init script to hide webdriver:**
+**Init script (enhanced stealth):**
 ```python
 context.add_init_script("""
     Object.defineProperty(navigator, 'webdriver', {
         get: () => undefined
+    });
+
+    window.chrome = {
+        runtime: {},
+        loadTimes: function() {},
+        csi: function() {},
+        app: {}
+    };
+
+    const originalQuery = window.navigator.permissions.query;
+    window.navigator.permissions.query = (parameters) => (
+        parameters.name === 'notifications' ?
+            Promise.resolve({ state: Notification.permission }) :
+            originalQuery(parameters)
+    );
+
+    Object.defineProperty(navigator, 'plugins', {
+        get: () => [1, 2, 3, 4, 5]
+    });
+
+    Object.defineProperty(navigator, 'languages', {
+        get: () => ['en-US', 'en']
+    });
+
+    Object.defineProperty(navigator, 'platform', {
+        get: () => 'Win32'
+    });
+
+    Object.defineProperty(navigator, 'maxTouchPoints', {
+        get: () => 0
+    });
+
+    Object.defineProperty(navigator, 'vendor', {
+        get: () => 'Google Inc.'
+    });
+
+    Object.defineProperty(screen, 'colorDepth', {
+        get: () => 24
+    });
+
+    Object.defineProperty(screen, 'pixelDepth', {
+        get: () => 24
     });
 """)
 ```
